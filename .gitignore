@@ -1,0 +1,6 @@
+node_modules/
+.vercel/
+trail-rider-3d.zip
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14302B">
+<title>Trail Rider 3D — 2027 Edition</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<main class="wrap">
+  <header class="hdr">
+    <h1>Trail Rider 3D</h1>
+    <p class="sub">Shred 5 alpine-to-volcanic biomes, draft AI rivals, duck low arches, dodge rockslides, chain Triple Tricks in Hyper-Flow, and race Ghost challenges on mobile or laptop.</p>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="gl" aria-label="3D mountain bike trail"></canvas>
+    <div id="speedlines" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+    <div id="progbar" aria-hidden="true"><div id="progfill"></div></div>
+    <div id="progmeta" aria-hidden="true">Gate 500 m</div>
+    <div id="radar" aria-hidden="true" title="Upcoming 65m trail radar"><span class="rme"></span></div>
+    <div id="popups" aria-hidden="true"></div>
+    <div id="flowbadge" aria-hidden="true" hidden>HYPER-FLOW</div>
+    <div id="draftbadge" aria-hidden="true" hidden>SLIPSTREAM</div>
+    <div id="trickhud" aria-hidden="true" hidden>
+      <div class="trickhead"><b id="trickname">TAILWHIP</b><span id="tricksub">SPINNING...</span></div>
+      <div class="tricktrack"><div id="trickfill"></div></div>
+    </div>
+    <div class="hud" aria-hidden="true">
+      <div>
+        <span class="pill"><b id="hd">0</b><small>m</small></span>
+        <span class="pill"><b id="hb">0</b><small id="hbk">bolts</small></span>
+        <span class="pill"><b id="hbest">0</b><small>best m</small></span>
+        <span class="pill"><b id="hbio">Pine Forest</b></span>
+        <span class="pill gold" id="htimep" hidden><b id="htime">0:00.00</b><small>sprint</small></span>
+        <span class="pill cyan" id="hzen" hidden><b>ZEN</b></span>
+      </div>
+      <div>
+        <span class="pill"><b id="hsc">0</b><small id="hcb">score</small></span>
+        <span class="pill gold" id="hhl" hidden><b id="hhlt">0</b><small>helmet</small></span>
+        <div class="svgdial" id="svgdial">
+          <svg viewBox="0 0 100 58" width="96" height="56">
+            <path d="M10 52 A40 40 0 0 1 90 52" class="arcbg"/>
+            <path d="M10 52 A40 40 0 0 1 90 52" id="sparc" class="arcsp"/>
+            <path d="M18 52 A32 32 0 0 1 82 52" class="arcbg2"/>
+            <path d="M18 52 A32 32 0 0 1 82 52" id="tbarc" class="arctb"/>
+          </svg>
+          <div class="dialtxt"><b id="hs">0</b><small>km/h</small></div>
+          <div class="dialtb"><span id="hturb">0%</span> <small id="hturbl">turbo</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile edge-to-edge floating thumb-drag & gesture zones -->
+    <div id="tzones" hidden>
+      <div id="zsteer" aria-label="Drag to steer"><span class="zhint">DRAG STEER</span></div>
+      <div id="zact" aria-label="Tap to jump or whip, swipe up for backflip, side for tabletop, down to tuck"><span class="zhint">TAP JUMP · SWIPE TRICKS · DOWN TUCK</span></div>
+      <div id="thumbbase" hidden><div id="thumbknob"></div></div>
+      <button class="mchip boostchip" id="mboost" type="button" aria-label="Turbo">0%</button>
+      <button class="mchip wheelchip" id="mwheel" type="button" aria-label="Hold Wheelie">WHEELIE</button>
+    </div>
+
+    <button class="cambtn" id="cambtn" type="button" aria-label="Cycle camera (C)" hidden>Cam: Chase</button>
+    <button class="fsbtn" id="fsbtn" type="button" aria-label="Toggle fullscreen (F)" hidden>FS</button>
+    <button class="pausebtn" id="pausebtn" type="button" aria-label="Pause (Escape or P)" hidden>II</button>
+    <button class="peekbtn" id="gshow" type="button" hidden>Show Garage</button>
+    <div id="photoctrl" hidden>
+      <button class="btn pri" id="snapbtn" type="button">Save Snapshot (PNG)</button>
+      <button class="btn" id="photoexit" type="button">Exit Photo Mode</button>
+    </div>
+
+    <div class="over" id="ov" role="dialog" aria-modal="true" aria-label="Trail Rider 3D">
+      <section class="panel wide" data-p="menu" aria-labelledby="t-menu">
+        <h2 id="t-menu">Trail Rider 3D <span class="badge27">2027</span></h2>
+        <p id="fatal" class="muted" hidden></p>
+        <dl class="keys">
+          <dt>Desktop / Gamepad</dt><dd>A/D steer · W pedal · S brake &amp; duck arches · Z/T aero-tuck · M wheelie · Shift Turbo</dd>
+          <dt>Jump &amp; Chained Tricks</dt><dd>Space ramp lip = <b>Perfect Launch</b>; Air: Space/E <b>Tailwhip</b>, Q/S+Space <b>Backflip</b>, A/D+Space <b>Tabletop</b></dd>
+          <dt>Mobile Touch</dt><dd>Left thumb <b>Drag Steer</b> (or Gyro Tilt) · Right <b>Tap</b> Jump/Whip, <b>Swipe Up</b> Flip, <b>Side</b> Tabletop, <b>Down</b> Tuck</dd>
+        </dl>
+        <p class="muted" id="menustats"></p>
+        <div class="row">
+          <button class="btn pri" id="start" data-first type="button">Start riding</button>
+          <button class="btn" id="daily" type="button">Daily ride</button>
+          <button class="btn" id="sprint" type="button">1.5 km Sprint</button>
+          <button class="btn" id="zen" type="button">Zen free ride</button>
+          <button class="btn" data-go="garage" type="button">Garage</button>
+          <button class="btn" data-go="settings" type="button">Settings</button>
+        </div>
+        <div class="optbar">
+          <label>Seed <input id="seedin" type="text" maxlength="24" placeholder="Random or e.g. 42"></label>
+          <label>Mutator <select id="sMut">
+            <option value="none">Standard</option>
+            <option value="moon">Moon Gravity (0.68x G)</option>
+            <option value="hyper">Hyper Speed (1.5x pts)</option>
+            <option value="pro">Pro Daredevil (2x bolts, 0 helmets)</option>
+          </select></label>
+        </div>
+        <div class="ghostbar">
+          <input id="ghostcode" type="text" placeholder="Paste TRG1:... Ghost code to race a friend">
+          <button class="btn" id="loadghost" type="button">Race Ghost</button>
+          <button class="btn" id="copyghost" type="button">Copy My Ghost</button>
+        </div>
+        <h3>Today's Daily Missions</h3>
+        <ul class="goals" id="missions"></ul>
+        <div id="topbox" hidden><h3>Top 5 Runs</h3><ol class="topruns" id="topruns"></ol></div>
+      </section>
+
+      <section class="panel" data-p="pause" aria-labelledby="t-pause" hidden>
+        <h2 id="t-pause">Paused</h2><p id="pinfo" class="muted">The bike is stopped. Take your time.</p>
+        <div class="row">
+          <button class="btn pri" id="resume" data-first type="button">Resume</button>
+          <button class="btn goldbtn" id="photobtn" type="button">Photo Mode</button>
+          <button class="btn" id="restart" type="button">Restart run</button>
+          <button class="btn" id="copyseed" type="button">Copy trail link</button>
+          <button class="btn" data-go="settings" type="button">Settings</button>
+          <button class="btn" id="tomenu" type="button">Main menu</button>
+        </div>
+      </section>
+
+      <section class="panel wide" data-p="over" aria-labelledby="t-over" hidden>
+        <h2 id="t-over">Crashed</h2><p id="tip"></p><p id="rseed" class="muted"></p>
+        <div class="stats">
+          <div><b id="rd">0</b>Distance (m)</div>
+          <div><b id="rsc">0</b>Score</div>
+          <div><b id="rb">0</b>Bolts earned</div>
+          <div><b id="rbank">0</b>Banked bolts</div>
+          <div><b id="rbest">0</b>Best (m)</div>
+          <div><b id="rmaxv">0</b>Top km/h</div>
+          <div><b id="rmaxj">0 m</b>Best jump</div>
+          <div><b id="rtricks">0 / 0</b>Tricks / Passes</div>
+        </div>
+        <p id="rnew" class="muted"></p>
+        <div class="row">
+          <button class="btn pri" id="again" data-first type="button">New trail</button>
+          <button class="btn" id="replay" type="button">Retry same trail</button>
+          <button class="btn goldbtn" id="qbuy" type="button" hidden>Quick buy</button>
+          <button class="btn" id="copyseed2" type="button">Copy trail link</button>
+          <button class="btn" id="copyghost2" type="button">Copy Ghost</button>
+          <button class="btn" data-go="garage" type="button">Garage</button>
+          <button class="btn" data-go="settings" type="button">Settings</button>
+          <button class="btn" id="tomenu2" type="button">Main menu</button>
+        </div>
+      </section>
+
+      <section class="panel wide" data-p="garage" aria-labelledby="t-garage" hidden>
+        <div class="ghead"><h2 id="t-garage">Garage</h2><button class="btn" id="gpeek" type="button">3D Bike View</button></div>
+        <p id="bal" class="muted"></p>
+        <div class="specs" id="gspecs"></div>
+        <h3>Bike Classes</h3>
+        <ul class="grid clsgrid" id="classes"></ul>
+        <h3>Upgrades</h3>
+        <ul class="grid" id="gar"></ul>
+        <h3>Goals</h3><ul class="goals" id="goals"></ul>
+        <label class="set">Bike color <select id="sSkin"></select></label>
+        <div class="row"><button class="btn pri" id="gback" data-first data-back type="button">Back</button></div>
+      </section>
+
+      <section class="panel" data-p="settings" aria-labelledby="t-settings" hidden>
+        <h2 id="t-settings">Settings</h2>
+        <label class="set"><input type="checkbox" id="sSound"> Sound effects &amp; MTB audio</label>
+        <label class="set"><input type="checkbox" id="sMusic"> Adaptive procedural soundtrack</label>
+        <label class="set">Master volume <input type="range" id="sVol" min="0" max="1" step="0.05"> <span id="sVolV">80%</span></label>
+        <label class="set"><input type="checkbox" id="sHaptic"> Haptic vibration &amp; gamepad rumble</label>
+        <label class="set"><input type="checkbox" id="sAutoPed"> Auto-Pedal (ergonomic for phones)</label>
+        <label class="set">Mobile Controls <select id="sTouch"><option value="drag">Thumb Drag + Swipe Tricks (Recommended)</option><option value="gyro">Gyroscope Tilt-to-Steer</option><option value="pads">Classic Split Buttons</option></select><button class="btn smbtn" id="calGyro" type="button">Calibrate</button></label>
+        <label class="set"><input type="checkbox" id="sLeft"> Left-handed mobile touch layout</label>
+        <label class="set">Camera <select id="sCam"><option value="chase">Chase (Standard)</option><option value="action">Action (Close)</option><option value="helmet">Helmet POV</option></select></label>
+        <label class="set"><input type="checkbox" id="sSlowMo"> Hyper-Flow trick apex micro slow-mo</label>
+        <label class="set"><input type="checkbox" id="sReduce"> Reduced motion (no shake, flashes, slow-mo or weather)</label>
+        <label class="set">Graphics <select id="sQ"><option value="high">High (shadows &amp; full scenery)</option><option value="low">Low (faster on older phones)</option></select></label>
+        <div class="row"><button class="btn" id="reset" type="button">Reset saved progress</button></div>
+        <div id="rconf" hidden><p><b>Erase all bolts, upgrades, classes, goals and records?</b> This cannot be undone.</p><div class="row"><button class="btn pri" id="ryes" type="button">Yes, erase everything</button><button class="btn" id="rno" type="button">Cancel</button></div></div>
+        <div class="row"><button class="btn pri" data-first data-back type="button">Back</button></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="pads" id="padsbar">
+    <button class="pad" id="pl" type="button" aria-label="Steer left">Left</button>
+    <button class="pad" id="pr" type="button" aria-label="Steer right">Right</button>
+    <button class="pad" id="pb" type="button" aria-label="Brake and duck">Brake / Duck</button>
+    <button class="pad" id="pp" type="button" aria-label="Pedal for extra speed">Pedal</button>
+    <button class="pad" id="pj" type="button" aria-label="Jump or Trick">Jump / Trick</button>
+    <button class="pad" id="pbo" type="button" aria-label="Trigger Turbo Boost">Turbo</button>
+  </div>
+  <p class="hint">Keys &amp; Gamepad: A/D steer · Space jump/whip · Q/S+Space backflip · A/D+Space tabletop · S brake/duck · Z/T aero-tuck · M wheelie · W pedal · Shift turbo · C cam · F fullscreen · R restart · Esc/P pause.</p>
+</main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p style="padding:16px">Trail Rider 3D needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

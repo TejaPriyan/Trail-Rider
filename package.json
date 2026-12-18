@@ -1,0 +1,15 @@
+{
+  "name": "trail-rider-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Trail Rider 3D: an endless downhill mountain-bike runner built with Three.js",
+  "scripts": {
+    "start": "npx --yes serve . -l 5173",
+    "test": "node tests/sim.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.160.0"
+  }
+}

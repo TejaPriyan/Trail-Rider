@@ -1,0 +1,18 @@
+{
+  "name": "Trail Rider 3D — 2027 Edition",
+  "short_name": "Trail Rider 3D",
+  "description": "High-adrenaline 3D downhill mountain bike arcade runner with tricks, rivals, Ghost racing, and offline play.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F1D1B",
+  "theme_color": "#14302B",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%2314302B'/%3E%3Cpath d='M16 96 L50 42 L74 72 L94 48 L114 96 Z' fill='%232F8F5B'/%3E%3Ccircle cx='38' cy='86' r='16' fill='none' stroke='%23F2B531' stroke-width='7'/%3E%3Ccircle cx='90' cy='86' r='16' fill='none' stroke='%23F2B531' stroke-width='7'/%3E%3Cpath d='M38 86 L62 56 L90 86 M56 56 L78 56' stroke='%23E4572B' stroke-width='7' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
