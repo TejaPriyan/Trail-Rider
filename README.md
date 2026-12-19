@@ -36,12 +36,20 @@ Three selectable touch modes in **Settings** (with **Auto-Pedal** ON by default,
 - **Living Mountain & Bike Craft:** Banked corner berms, animated velocity-driven rider scarf ribbon, glowing Turbo/Flow wheel energy ribbons, ragdoll wipeouts, and **Photo Mode** (free orbit + 1-click PNG capture).
 - **Thriller Gameplay:** **AI Rival Bikers** with **Slipstream Drafting** & Overtake bonuses, **Low Fallen Tree Archways** (duck underneath!), **Rolling Rockslides**, **High-Risk Skinny Planks**, **HYPER-FLOW** state (`x3.5+` combo) with apex micro-slow-mo, **4 Bike Classes** (Trail, Downhill Tank, Dirt Jumper, Carbon Aero), and **4 Mutators** (Standard, Moon Gravity, Hyper Speed, Pro Daredevil).
 - **Adaptive Procedural Music & Audio:** 3-layer Web Audio synth groove that ramps with speed/Flow and sweeps through a cinematic low-pass filter in mid-air, plus stereo Doppler close-call & overtake whooshes.
-- **Ghost Challenges & Modes:** Endless, Daily Ride, 1.5 km Sprint, Zen Free Ride, **Shareable `TRG1:...` Ghost Challenge Codes**, 3 Rotating Daily Missions, 12 Goals, and Top-5 Leaderboard.
+- **Ghost Challenges & Modes:** Endless, Daily Ride, 1.5 km Sprint, Zen Free Ride (Pause → **Finish & Bank**), **Shareable `TRG1:` Ghost Challenge Codes** (up to 200 samples / ~90 s), 3 Rotating Daily Missions, 12 Goals, and Top-5 Leaderboard.
+- **SEO, GEO & Offline PWA:** Open Graph / Twitter Cards (`assets/og-image.png`), SVG & PNG app icons (`favicon.svg`, `assets/icon-192.png`, `assets/icon-512.png`), JSON-LD `@graph` (`WebSite`, `VideoGame`, `HowTo`, `FAQPage`), crawlable below-the-fold guide & FAQ, `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, security/caching headers in `vercel.json`, and Service Worker caching (`sw.js`).
 
 ## Project layout
-    index.html          page, Glassmorphic SVG HUD, radar, mobile zones, panels
-    manifest.json       PWA Home Screen install manifest
+    index.html          page, SEO/GEO meta + JSON-LD, Glassmorphic SVG HUD, guide & FAQ
+    manifest.json       PWA Home Screen install manifest (SVG + PNG icons)
     sw.js               offline Service Worker cache
+    favicon.svg         vector mountain-bike favicon
+    robots.txt          search & AI crawler policy
+    sitemap.xml         XML sitemap
+    llms.txt            concise AI/LLM discovery guide
+    llms-full.txt       complete reference for search & generative engines
+    vercel.json         security, Content-Type & cache headers
+    assets/             og-image.png (1200x630), icon-192.png, icon-512.png
     css/style.css       light/dark theme, edge-to-edge mobile layout, SVG HUD, radar, animations
     js/main.js          state machine, Photo Mode, Flow slow-mo, FPS guard, main loop
     js/config.js        5 biomes, 4 Bike Classes, 4 Mutators, 10 upgrades, 7 skins, 12 goals, missions

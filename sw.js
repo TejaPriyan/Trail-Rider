@@ -1,9 +1,13 @@
 // Offline-first PWA Service Worker for Trail Rider 3D (2027 Edition)
-const CACHE = "trail-rider-3d-2027-v2";
+const CACHE = "trail-rider-3d-2027-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./favicon.svg",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
+  "./assets/og-image.png",
   "./css/style.css",
   "./js/main.js",
   "./js/config.js",

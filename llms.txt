@@ -1,0 +1,22 @@
+# Trail Rider 3D — 2027 Edition
+
+> Free, offline-ready 3D downhill mountain-bike arcade runner built with Three.js and plain ES modules. Runs directly in desktop and mobile web browsers with zero install, zero accounts, and zero tracking.
+
+Trail Rider 3D lets players carve through 5 alpine-to-volcanic biomes, draft AI rival bikers for slipstream speed boosts, duck underneath fallen tree archways, dodge rolling rockslides, ride elevated bridges and skinny planks, chain mid-air stunts (Tailwhip, Backflip, Tabletop) into HYPER-FLOW state, and share or race Ghost replay challenges using compact `TRG1:` codes.
+
+## Key Links
+
+- [Play Trail Rider 3D](https://trail-rider.vercel.app/): Full 3D browser game and PWA.
+- [Full Reference for AI & Search](https://trail-rider.vercel.app/llms-full.txt): Complete biomes, bike classes, upgrades, controls, mutators, Ghost format, and FAQ.
+- [Source Code on GitHub](https://github.com/TejaPriyan/Trail-Rider): Open repository with pure headless physics simulation and Node test suite.
+
+## Core Facts
+
+- **Genre:** 3D Downhill Mountain Bike / Endless Arcade Runner
+- **Cost & Privacy:** Free to play, no accounts, no ads, no analytics; progress saves locally in browser `localStorage`
+- **Offline Support:** Progressive Web App (PWA) with bundled Three.js r160 (`vendor/three.module.js`) and Service Worker (`sw.js`)
+- **Game Modes:** Endless Trail, Daily Ride, 1.5 km Sprint, Zen Free Ride (includes Pause → Finish & Bank)
+- **Biomes (5):** Pine Forest (0 m), Alpine Ridge (600 m), Canyon Sunset (1,400 m), Twilight Peak (2,200 m), Volcanic Caldera (3,000 m)
+- **Bike Classes (4):** Trail All-Rounder, Downhill Tank, Dirt Jumper, Carbon Aero
+- **Mutators (4):** Standard, Moon Gravity (0.68x G), Hyper Speed (1.22x speed, 1.5x pts), Pro Daredevil (2x bolts, 0 helmets)
+- **Controls:** Keyboard (`A`/`D` or arrows, `W` pedal, `S` brake/duck, `Z`/`T` aero-tuck, `M`/`V` wheelie, `Space`/`E`/`Q` jump & tricks, `Shift`/`X` turbo), Mobile (Thumb-Drag + Swipe Tricks, Gyroscope Tilt, Classic Split Pads), and analog Gamepad with dual-rumble.

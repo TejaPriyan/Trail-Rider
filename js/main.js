@@ -9,7 +9,7 @@ import { makeBike } from "./bike.js";
 import { Dust, SkidTrail, WheelRibbon } from "./effects.js";
 import { createInput } from "./input.js";
 import { UI } from "./ui.js";
-import { tone, chord, whoosh, setSound, setMusic, setVolume, updateAmbient } from "./audio.js";
+import { tone, chord, whoosh, unlockAudio, setSound, setMusic, setVolume, updateAmbient } from "./audio.js";
 
 const $ = id => document.getElementById(id);
 const save = load();
@@ -98,8 +98,18 @@ const inp = createInput({
   },
   onThumb: (on, ox, oy, dx, dy) => ui.showThumb(on, ox, oy, dx, dy),
   onEsc, onCam: cycleCam, onFull: toggleFullscreen,
-  onRestart: () => { if (mode === "play" || mode === "pause" || mode === "over") startRun(runMode, runMode === "daily" ? undefined : String(track?.seed || "")); },
-  onQuickAgain: () => { if (mode === "over" && ui.cur === "over") { startRun(runMode); return true; } return false; },
+  onRestart: () => {
+    if (mode === "play" || mode === "pause" || mode === "over") {
+      startRun(runMode, runMode === "daily" ? undefined : String(challengeGhost?.seed || track?.seed || ""), challengeGhost?.ghost);
+    }
+  },
+  onQuickAgain: () => {
+    if (mode === "over" && ui.cur === "over") {
+      startRun(runMode, challengeGhost ? String(challengeGhost.seed) : undefined, challengeGhost?.ghost);
+      return true;
+    }
+    return false;
+  },
   onHide: () => { if (mode === "play") pause(); },
 });
 inp.bind($("pl"), "left"); inp.bind($("pr"), "right"); inp.bind($("pb"), "brake");
@@ -108,7 +118,7 @@ inp.bind($("mboost"), "boost"); inp.bind($("mwheel"), "wheelie");
 inp.bindZones($("zsteer"), $("zact"));
 
 function pause() { if (mode !== "play" || sim.dead || sim.won) return; mode = "pause"; inp.clear(); updateAmbient(0, false); ui.show("pause"); }
-function resume() { if (mode !== "pause") return; mode = "play"; inp.clear(); acc = 0; last = performance.now(); ui.hide(isCoarse()); }
+function resume() { if (mode !== "pause") return; unlockAudio(); mode = "play"; inp.clear(); acc = 0; last = performance.now(); ui.hide(isCoarse()); }
 function buy(up, fromResults = false) {
   const lv = save.up[up.id], cost = upgradeCost(up, lv);
   if (lv >= (up.max || CFG.MAXLV) || save.bolts < cost) return;
@@ -137,6 +147,8 @@ const ui = new UI(save, {
   home, resume, pause, buy, pickClass, cycleCam, fullscreen: toggleFullscreen,
   copySeed: copySeedLink, copyGhost: copyGhostCode, loadGhost: loadGhostCode,
   photoMode: setPhotoMode, snapshot: takeSnapshot, isAutoPedal, menu: toMenu,
+  isZen: () => runMode === "zen",
+  zenFinish: () => { if (mode === "pause" && runMode === "zen") finish(); },
   mutator: m => { save.mutator = m; store(save); },
   calibrateGyro: () => {
     inp.enableGyro().then(ok => {
@@ -167,7 +179,11 @@ const ui = new UI(save, {
     }
     if (k === "leftHand") ui.applyTouchPrefs(isCoarse());
     if (k === "reduce") applyReduce();
-    if (k === "quality" && world) world.setTrack(track, v, save.best, save.set.cam, save.ghost);
+    if (k === "quality" && world) {
+      const gd = challengeGhost?.ghost || (runMode === "endless" || runMode === "sprint" ? save.ghost : []);
+      const gSame = (challengeGhost ? challengeGhost.seed : save.ghostSeed) === track.seed;
+      world.setTrack(track, v, save.best, save.set.cam, gd, gSame);
+    }
     if (k === "cam") {
       if (world) world.camMode = v;
       if (bike) bike.setFirstPerson(mode === "play" && v === "helmet");
@@ -175,6 +191,7 @@ const ui = new UI(save, {
     }
   },
   reset: () => {
+    challengeGhost = null;
     const s = save.set, d = defaults();
     for (const k in save) delete save[k];
     Object.assign(save, d, { set: s }); store(save);
@@ -197,13 +214,15 @@ function newRun(seed, rMode, customGhost) {
   sim = newSim(track, save.up, runMode, save.best, save.bikeClass, mut);
   world.orbit = false;
   const gd = customGhost || (rMode === "endless" || rMode === "sprint" ? save.ghost : []);
-  world.setTrack(track, save.set.quality, save.best, save.set.cam, gd);
+  const gSeed = customGhost ? (challengeGhost?.seed || seed) : save.ghostSeed;
+  world.setTrack(track, save.set.quality, save.best, save.set.cam, gd, gSeed === seed);
   bike.setColor(skinColor()); bike.setUpgrades(save.up); bike.setClass(save.bikeClass);
   bike.setFirstPerson(save.set.cam === "helmet");
   dust.clear(); skids.clear(); ribbon.clear(); ui.clearPops(); shake = 0;
 }
 function startRun(rMode = "endless", customSeed, customGhost) {
   if (!world) return;
+  unlockAudio();
   const m = /[?&]seed=([^&]+)/.exec(location.search);
   const seed = rMode === "daily" ? hashStr(TODAY)
     : parseSeed(customSeed) || (m ? parseSeed(decodeURIComponent(m[1])) : (Math.random() * 2147483646 | 0) + 1);
@@ -384,11 +403,15 @@ function frame(ts) {
     bike.update(sim, track, dt, pedVis, world.bio.dark);
   }
   // In Photo Mode, allow orbit camera smoothing while world stays frozen in action!
-  world.render(sim, mode === "photo" ? rawDt : dt, frozen || reduced() ? 0 : shake * .5, reduced());
+  world.render(sim, mode === "photo" ? rawDt : dt, frozen || reduced() ? 0 : shake * .5, reduced(), frozen);
   const alt = Math.max(0, sim.y - track.surfaceY(sim.s, sim.u));
   ui.hud(sim, dt, world.bio.name, reduced(), alt, track);
 }
-function resize() { const c = $("gl"); world.resize(c.clientWidth || 960, c.clientHeight || 540); ui.applyTouchPrefs(isCoarse()); }
+function resize() {
+  const c = $("gl"); world.resize(c.clientWidth || 960, c.clientHeight || 540);
+  ui.applyTouchPrefs(isCoarse());
+  if (mode === "play" && $("ov").hidden) $("tzones").hidden = !(isCoarse() && save.set.touchMode !== "pads");
+}
 
 /* ---- boot ---- */
 try {

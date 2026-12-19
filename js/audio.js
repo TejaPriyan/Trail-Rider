@@ -28,6 +28,8 @@ function muteAmbient() {
 export const setSound = v => { enabled = v; if (!v) muteAmbient(); };
 export const setMusic = v => { musicOn = v; if (!v && amb && AC) { try { amb.musG.gain.setTargetAtTime(0, AC.currentTime, .06); } catch (e) {} } };
 export const setVolume = v => { vol = Math.max(0, Math.min(1, +v || 0)); if (vol <= 0) muteAmbient(); };
+/** Unlocks & resumes the Web Audio context from a user gesture so adaptive music starts on frame 1. */
+export const unlockAudio = () => { const c = ctx(); if (c && !amb) { try { initAmbient(c); } catch (e) {} } };
 
 export function tone(f, d, type = "sine", v = .07, to, delay = 0) {
   const c = ctx(); if (!c) return;

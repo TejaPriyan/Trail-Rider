@@ -154,8 +154,9 @@ export function step(s, inp, dt, tr, u) {
   // Track deliberate braking (ignore sub-0.25s taps for no-brake mission)
   if (inp.brake) { s.brakeT += dt; if (s.brakeT >= .25) s.brakes++; } else s.brakeT = 0;
 
-  // Aero Tuck (dedicated tuck OR holding Brake on ground lets players duck cleanly under low arches)
-  s.tuck = !s.air && !s.wheelie && !!(inp.tuck || inp.brake);
+  // Aero Tuck (dedicated tuck OR holding Brake on ground lets players duck cleanly under low arches, overriding wheelie immediately)
+  if (inp.tuck || inp.brake) s.wheelie = false;
+  s.tuck = !s.air && !!(inp.tuck || inp.brake);
 
   if (inp.boost && s.turbo >= 40 && s.boost <= .1) {
     s.boost = u.boostDur * (.55 + .45 * (s.turbo - 40) / 60); s.turbo = 0; s.turbos++; s.ev.push("turbo");
@@ -310,8 +311,8 @@ export function step(s, inp, dt, tr, u) {
     }
   }
 
-  // Wheelie / manual balance on ground
-  if (!s.air && !s.onRamp && !s.inMud && !s.inWater && inp.wheelie && s.v > 9) {
+  // Wheelie / manual balance on ground (disabled when braking or tucking so ducking arches always takes priority)
+  if (!s.air && !s.onRamp && !s.inMud && !s.inWater && inp.wheelie && !inp.brake && !inp.tuck && s.v > 9) {
     s.wheelie = true; s.wheelieT += dt; s._whTick += dt;
     s.bonus += 22 * dt * mult(s); addTurbo(s, 6 * dt);
     if (s._whTick >= 1.5) { s._whTick = 0; bumpCombo(s); s.ev.push("wheelie"); }

@@ -15,6 +15,10 @@ export function createInput(h) {
   let hapticsOn = true, touchMode = "drag", gyroBase = 0, gyroTilt = 0, gyroBound = false;
   let steerPid = null, steerOriginX = 0, steerOriginY = 0;
   let actPid = null, actOriginX = 0, actOriginY = 0, actSwiped = false;
+  let kbBrake = 0, padBrake = 0, steerBrake = 0, actBrake = 0, gpBrake = 0;
+  let kbTuck = 0, actTuck = 0;
+  const syncBrake = () => { inp.brake = (kbBrake || padBrake || steerBrake || actBrake || gpBrake) ? 1 : 0; };
+  const syncTuck = () => { inp.tuck = (kbTuck || actTuck) ? 1 : 0; };
 
   inp.setHaptics = v => { hapticsOn = !!v; };
   inp.setTouchMode = m => { touchMode = m; inp.steer = 0; if (m === "gyro") bindGyro(); };
@@ -60,6 +64,7 @@ export function createInput(h) {
   };
 
   inp.clear = () => {
+    kbBrake = padBrake = steerBrake = actBrake = gpBrake = kbTuck = actTuck = 0;
     inp.left = inp.right = inp.steer = inp.brake = inp.pedal = inp.jb = inp.trick = inp.boost = inp.wheelie = inp.tuck = 0;
     gpHadInput = false; steerPid = null; actPid = null; actSwiped = false;
     pads.forEach(p => p.release());
@@ -73,7 +78,15 @@ export function createInput(h) {
   /** Binds a standard touch button pad (supports desktop touch & classic mobile pad mode). */
   inp.bind = (el, key) => {
     if (!el) return;
-    const p = { pid: null, release() { p.pid = null; el.classList.remove("on"); if (key !== "jump" && key !== "trick") inp[key] = 0; } };
+    const p = {
+      pid: null,
+      release() {
+        p.pid = null; el.classList.remove("on");
+        if (key === "brake") { padBrake = 0; syncBrake(); }
+        else if (key === "tuck") { kbTuck = 0; syncTuck(); }
+        else if (key !== "jump" && key !== "trick") inp[key] = 0;
+      },
+    };
     pads.push(p);
     el.addEventListener("pointerdown", e => {
       e.preventDefault(); p.pid = e.pointerId; el.classList.add("on");
@@ -81,6 +94,8 @@ export function createInput(h) {
       if (!h.playing()) return;
       if (key === "jump") triggerJumpOrTrick();
       else if (key === "trick") inp.trick = 1;
+      else if (key === "brake") { padBrake = 1; syncBrake(); }
+      else if (key === "tuck") { kbTuck = 1; syncTuck(); }
       else inp[key] = 1;
     });
     const up = e => { if (p.pid !== null && e.pointerId !== p.pid) return; p.release(); };
@@ -104,12 +119,12 @@ export function createInput(h) {
         const norm = Math.max(-1, Math.min(1, dx / 64));
         // Gentle cubic precision curve near center, full response at edges
         inp.steer = Math.sign(norm) * (.55 * Math.abs(norm) + .45 * norm * norm);
-        inp.brake = dy > 48 ? 1 : 0;
+        steerBrake = dy > 48 ? 1 : 0; syncBrake();
         if (h.onThumb) h.onThumb(true, steerOriginX, steerOriginY, Math.max(-54, Math.min(54, dx)), Math.max(-44, Math.min(44, dy)));
       });
       const endSteer = e => {
         if (e.pointerId !== steerPid) return;
-        steerPid = null; inp.steer = 0; inp.brake = 0;
+        steerPid = null; inp.steer = 0; steerBrake = 0; syncBrake();
         if (h.onThumb) h.onThumb(false, 0, 0, 0, 0);
       };
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => steerEl.addEventListener(t, endSteer));
@@ -127,7 +142,7 @@ export function createInput(h) {
           actSwiped = true;
           if (h.canTrick && h.canTrick()) inp.trick = 2; else inp.jb = .14; // Swipe UP: Backflip (or jump)
         } else if (dy > 30) {
-          actSwiped = true; inp.tuck = 1; inp.brake = 1; // Swipe DOWN + hold: Aero Tuck & Brake
+          actSwiped = true; actTuck = 1; actBrake = 1; syncTuck(); syncBrake(); // Swipe DOWN + hold: Aero Tuck & Brake
         } else if (Math.abs(dx) > 34) {
           actSwiped = true;
           if (h.canTrick && h.canTrick()) inp.trick = 3; // Swipe SIDE: Tabletop
@@ -136,7 +151,7 @@ export function createInput(h) {
       const endAct = e => {
         if (e.pointerId !== actPid) return;
         if (!actSwiped && h.playing()) triggerJumpOrTrick();
-        actPid = null; actSwiped = false; inp.tuck = 0; inp.brake = 0;
+        actPid = null; actSwiped = false; actTuck = 0; actBrake = 0; syncTuck(); syncBrake();
       };
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => actEl.addEventListener(t, endAct));
     }
@@ -184,7 +199,7 @@ export function createInput(h) {
       const anyHeld = st !== 0 || ped || brk || bst || whl;
       if (anyHeld || gpHadInput) {
         inp.steer = st;
-        inp.pedal = ped ? 1 : 0; inp.brake = brk ? 1 : 0;
+        inp.pedal = ped ? 1 : 0; gpBrake = brk ? 1 : 0; syncBrake();
         inp.boost = bst ? 1 : 0; inp.wheelie = whl ? 1 : 0;
         gpHadInput = anyHeld;
       }
@@ -216,12 +231,24 @@ export function createInput(h) {
       }
       return;
     }
-    if (MAP[e.code]) { inp[MAP[e.code]] = 1; e.preventDefault(); }
+    const mapped = MAP[e.code];
+    if (mapped) {
+      if (mapped === "brake") { kbBrake = 1; syncBrake(); }
+      else if (mapped === "tuck") { kbTuck = 1; syncTuck(); }
+      else inp[mapped] = 1;
+      e.preventDefault();
+    }
     if (e.code === "Space" && !e.repeat) { triggerJumpOrTrick(); e.preventDefault(); }
     if (e.code === "KeyE" && !e.repeat) { inp.trick = 1; e.preventDefault(); }
     if (e.code === "KeyQ" && !e.repeat) { inp.trick = 2; e.preventDefault(); }
   });
-  addEventListener("keyup", e => { if (MAP[e.code]) inp[MAP[e.code]] = 0; });
+  addEventListener("keyup", e => {
+    const mapped = MAP[e.code];
+    if (!mapped) return;
+    if (mapped === "brake") { kbBrake = 0; syncBrake(); }
+    else if (mapped === "tuck") { kbTuck = 0; syncTuck(); }
+    else inp[mapped] = 0;
+  });
   addEventListener("blur", inp.clear);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { inp.clear(); h.onHide(); } });
   return inp;

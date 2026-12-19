@@ -31,6 +31,7 @@ export class UI {
     $("photoexit").onclick = () => cb.photoMode(false);
     $("snapbtn").onclick = () => cb.snapshot();
     $("resume").onclick = cb.resume; $("restart").onclick = cb.restart;
+    $("zenfinish").onclick = () => { if (cb.zenFinish) cb.zenFinish(); };
     $("tomenu").onclick = cb.menu; $("tomenu2").onclick = cb.menu;
     $("pausebtn").onclick = cb.pause; $("cambtn").onclick = cb.cycleCam; $("fsbtn").onclick = cb.fullscreen;
     $("sSound").onchange = e => cb.setting("sound", e.target.checked);
@@ -78,6 +79,8 @@ export class UI {
     $("ov").hidden = on;
     $("photoctrl").hidden = !on;
     $("stage").classList.toggle("photo", on);
+    document.body.classList.toggle("photo-open", on);
+    document.body.classList.toggle("ov-open", !on);
     if (on) {
       $("pausebtn").hidden = true; $("cambtn").hidden = true; $("fsbtn").hidden = true;
       $("tzones").hidden = true;
@@ -112,11 +115,16 @@ export class UI {
     ov.classList.remove("peeking"); $("gshow").hidden = true; $("photoctrl").hidden = true;
     $("stage").classList.remove("photo");
     ov.setAttribute("aria-label", this.P[n].querySelector("h2").textContent);
+    document.body.classList.add("ov-open");
+    document.body.classList.remove("photo-open");
     $("pausebtn").hidden = true; $("cambtn").hidden = true; $("fsbtn").hidden = true; $("tzones").hidden = true;
     if (this.cb.onPanel) this.cb.onPanel(n);
     const s = this.save;
     if (n === "menu") this._renderMenu();
-    if (n === "pause" && this.cb.seedInfo) $("pinfo").textContent = this.cb.seedInfo();
+    if (n === "pause") {
+      if (this.cb.seedInfo) $("pinfo").textContent = this.cb.seedInfo();
+      $("zenfinish").hidden = !(this.cb.isZen && this.cb.isZen());
+    }
     if (n === "garage") this.garage();
     if (n === "settings") {
       $("sSound").checked = s.set.sound; $("sMusic").checked = s.set.music;
@@ -157,6 +165,7 @@ export class UI {
 
   hide(isCoarse = false) {
     $("ov").hidden = true; $("ov").classList.remove("orbit", "peeking");
+    document.body.classList.remove("ov-open", "photo-open");
     $("gshow").hidden = true; $("photoctrl").hidden = true; $("stage").classList.remove("photo");
     $("pausebtn").hidden = false; $("cambtn").hidden = false; $("fsbtn").hidden = false;
     $("tzones").hidden = !(isCoarse && this.save.set.touchMode !== "pads");
@@ -252,8 +261,9 @@ export class UI {
   }
 
   results(r) {
-    $("t-over").textContent = r.won ? `Sprint Complete! ${fmtTime(r.sprintTime)}` : r.why;
-    $("tip").textContent = r.won ? (r.newSprint ? "New personal Sprint record! Try Carbon Aero or Turbo Pack to beat it." : `Best Sprint time: ${fmtTime(r.bestSprint)}.`) : r.tip;
+    const zenDone = r.mode === "zen" && !r.why;
+    $("t-over").textContent = r.won ? `Sprint Complete! ${fmtTime(r.sprintTime)}` : zenDone ? "Zen Ride Complete" : r.why;
+    $("tip").textContent = r.won ? (r.newSprint ? "New personal Sprint record! Try Carbon Aero or Turbo Pack to beat it." : `Best Sprint time: ${fmtTime(r.bestSprint)}.`) : zenDone ? "Great flow! All bolts, goals, and missions from your session have been banked." : r.tip;
     $("rd").textContent = r.dist; $("rsc").textContent = r.score;
     $("rb").textContent = "+" + r.bank; $("rbank").textContent = r.total; $("rbest").textContent = r.best;
     $("rmaxv").textContent = Math.round(r.maxV * 3.6);

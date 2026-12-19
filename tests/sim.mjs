@@ -209,6 +209,29 @@ const gDec = decodeGhost(gCode);
 assert.equal(gDec.seed, 4242); assert.equal(gDec.ghost.length, 3);
 assert.equal(decodeGhost("garbage"), null); assert.equal(decodeGhost("TRG1:notbase64!"), null);
 
+// 200-sample (~90 s) Ghost codec round-trip stays cleanly under the 16,000-char limit.
+const longGhost = Array.from({ length: 220 }, (_, i) => [+(i * .45).toFixed(2), +(i * 8.1).toFixed(2), +Math.sin(i * .2).toFixed(2), +(-i * .4).toFixed(2)]);
+const longCode = encodeGhost(9090, longGhost);
+assert.ok(longCode.length < 16000, `long ghost code should fit decode limit (got ${longCode.length})`);
+const longDec = decodeGhost(longCode);
+assert.equal(longDec.seed, 9090); assert.equal(longDec.ghost.length, 200);
+
+// Holding wheelie must immediately yield to tuck/brake so low arches can always be ducked.
+{
+  const trW = new Track(6); trW.ensure(1800);
+  const archW = trW.obs.find(o => o.type === "arch");
+  const sW = newSim(trW, baseUp), uW = derive(baseUp);
+  sW.s = archW.s - 3; sW.u = archW.u; sW.y = trW.surfaceY(sW.s, sW.u); sW.v = 18;
+  const wInp = { left: 0, right: 0, steer: 0, brake: 0, pedal: 0, jb: 0, trick: 0, boost: 0, wheelie: 1, tuck: 0 };
+  step(sW, wInp, CFG.STEP, trW, uW);
+  assert.ok(sW.wheelie && !sW.tuck, "wheelie engages on clear ground");
+  wInp.tuck = 1;
+  step(sW, wInp, CFG.STEP, trW, uW);
+  assert.ok(!sW.wheelie && sW.tuck, "tuck overrides wheelie on the exact same frame");
+  for (let i = 0; i < 45; i++) step(sW, wInp, CFG.STEP, trW, uW);
+  assert.ok(!sW.dead && sW.ducks === 1, "ducking while holding wheelie clears the low arch");
+}
+
 assert.deepEqual(sanitize(null), defaults()); assert.deepEqual(sanitize("junk"), defaults());
 const m = sanitize({ bolts: 30, best: 500, up: { tire: 2, gear: 1, fork: 3, helmet: 9 }, skin: "nope" }, true);
 assert.equal(m.bolts, 30); assert.equal(m.up.tire, 2); assert.equal(m.up.helmet, 2); assert.equal(m.best, 0); assert.equal(m.skin, "orange");

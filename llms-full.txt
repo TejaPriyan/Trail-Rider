@@ -1,0 +1,117 @@
+# Trail Rider 3D — 2027 Edition (Complete Reference)
+
+> Free, offline-ready 3D downhill mountain-bike arcade runner built with Three.js (r160) and plain ES modules. Zero build step, zero accounts, zero tracking.
+
+- **Web App URL:** https://trail-rider.vercel.app/
+- **Repository:** https://github.com/TejaPriyan/Trail-Rider
+- **License:** MIT
+- **Last Updated:** 2026-12-19
+
+## Overview
+
+Trail Rider 3D is a browser-based downhill mountain-biking game designed for both laptops/desktops (keyboard & analog gamepad) and mobile phones (edge-to-edge viewport with thumb-drag steering, stunt swipes, gyroscope tilt, and haptics). All 3D scenery, textures, audio, and physics run locally in the browser. A Service Worker (`sw.js`) caches the application and vendored Three.js r160 bundle for 100% offline play after the first load.
+
+## Game Modes
+
+| Mode | Description |
+|---|---|
+| Endless Trail | Ride as far downhill as possible across shifting biomes. Random or custom trail seeds. |
+| Daily Ride | Shared deterministic daily seed (`YYYY-MM-DD`) so everyone rides the same trail. Mutators disabled for fair comparison. |
+| 1.5 km Sprint | Race against the clock to the 1,500 m finish line. Tracks personal best time and awards a double checkpoint bolt bonus plus 300 bonus points. |
+| Zen Free Ride | Stumble instead of crashing when hitting obstacles. Use Pause → **Finish & Bank** to end the session and bank collected bolts, goals, and missions. |
+
+## Biomes (5)
+
+| Distance | Biome | Visuals & Weather |
+|---|---|---|
+| 0 m | Pine Forest | Daylight sky, pines, wildflowers, falling leaves |
+| 600 m | Alpine Ridge | Snow-capped ridges and trees, snow flurries |
+| 1,400 m | Canyon Sunset | Dusk sky, red-rock mesas, warm blowing dust |
+| 2,200 m | Twilight Peak | Night sky, animated Aurora Borealis, stars, volumetric headlight beam, fireflies |
+| 3,000 m | Volcanic Caldera | Ashy sky, pulsing lava fissures, headlight beam, rising embers |
+
+## Bike Classes (4)
+
+| Class | Unlock Requirement | Gameplay Perks |
+|---|---|---|
+| Trail All-Rounder | Default | Balanced handling, speed, and suspension |
+| Downhill Tank | 600 m best or 100 bolts | Smashes logs cleanly, +22% drop tolerance, -40% mud drag |
+| Dirt Jumper | 15 tricks or 120 bolts | 3x Triple-Trick air chains, +22% spin speed, +10% jump pop |
+| Carbon Aero | 1,500 m best or 180 bolts | +10% top speed, +25% Turbo gain, razor carving |
+
+## Gameplay Mutators (4)
+
+- **Standard:** Classic mountain physics.
+- **Moon Gravity:** `0.68x` gravity for huge hangtime and trick chains.
+- **Hyper Speed:** `1.22x` speed target, higher `46 m/s` speed cap, and `1.5x` score multiplier.
+- **Pro Daredevil:** `2x` bolts earned, zero helmets (even if Helmet upgrade is owned).
+
+## Upgrades (10)
+
+Upgrade costs follow `Math.round(base * 1.75^level)`. Maximum level is 4 (except Helmet, max level 2).
+
+| Upgrade | Category | Base Cost | Max Lv | Effect per Level |
+|---|---|---|---|---|
+| Tires | Handling | 10 | 4 | +14% grip, +12% pedal power, -18% mud drag |
+| Gears | Speed | 12 | 4 | +7% top speed, +12% downhill drive |
+| Fork | Suspension | 10 | 4 | +2.0 m/s safe landing tolerance, +4% jump pop |
+| Frame | Handling | 10 | 4 | +22% air steering, -8% air drag |
+| Disc Brakes | Handling | 10 | 4 | +18% stopping power, +12% brake-carving turn speed |
+| Magnet | Utility | 10 | 4 | Pickup radius `1.6 + 0.45 * lv` m with active bolt pull |
+| Turbo Pack | Speed | 12 | 4 | `4 + 0.9 * lv` s boost, +5% turbo speed, +25% starting charge |
+| Stunt Pedals | Tricks | 12 | 4 | +20% trick speed, +25% trick pts, +0.5 max combo multiplier |
+| Hub Dynamo | Utility | 14 | 4 | +15% double-bolt chance, +2 bolts per 500 m checkpoint gate |
+| Helmet | Safety | 18 | 2 | Survives 1 crash per level; Lv 2 retains 50% combo |
+
+## Progression & Challenges
+
+- **Checkpoints:** Every 500 m awards bonus bolts, 100 base points, and +25% Turbo charge.
+- **HYPER-FLOW State:** Triggered at combo `>= 10` (`x3.5+` multiplier). Grants cyan aura, extra pickup magnetism, +15% bonus points, adaptive synth lead layer, and optional trick-apex micro slow-motion.
+- **AI Rivals & Slipstream:** Trailing directly behind an AI downhill biker drafts for extra speed and Turbo charge; overtaking awards +80 base points, combo bump, Turbo charge, and stereo Doppler whoosh.
+- **Bike Skins (7):** Trail Orange, Pine Green (300 m), Glacier Blue (800 m), Bolt Gold (150 total bolts), Canyon Crimson (1,500 m), Twilight Cyan (20 tricks or 2,200 m), Volcanic Magma (2,800 m).
+- **Goals (12):** Each awards +15 bonus bolts upon completion.
+- **Daily Missions:** 3 distinct missions picked deterministically per day from a 13-mission pool; each awards +20 bonus bolts.
+- **Ghost Challenge Codes (`TRG1:`):** Encodes a trail seed and up to 200 sampled positions (~90 seconds at 0.45 s intervals) as `TRG1:<base64 JSON>` so friends can race your exact line and seed. Same-seed replays preserve exact jump height; cross-seed ghosts hug the current trail surface.
+
+## Controls
+
+### Desktop Keyboard & Gamepad
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Steer | `A`/`D` or Left/Right Arrows | Left Stick (analog) or D-Pad |
+| Pedal | `W` or Up Arrow | RT or D-Pad Up |
+| Brake & Duck Arches | `S` or Down Arrow | LT or D-Pad Down |
+| Aero-Tuck (no braking) | `Z` or `T` | — |
+| Jump / Ramp Launch / Tailwhip | `Space` (or `E` in air) | `A` (jump/whip) or `X` (whip) |
+| Backflip / Tabletop | `Q` or `S`+`Space` (Flip), `A`/`D`+`Space` (Table) | `Y` (Backflip) |
+| Wheelie / Manual | `M` or `V` (flat ground; cancels when braking/tucking) | `B` |
+| Turbo Boost (40%+) | `Shift` or `X` | `LB` or `RB` |
+| Camera / Fullscreen / Restart / Pause | `C` · `F` · `R` · `Esc` / `P` | Select (Cam) · Start (Pause) |
+
+### Mobile Touch
+
+- **Thumb Drag + Swipe Tricks (Default):** Left thumb drags smoothly for analog steering; pull down to brake. Right thumb taps to jump/whip, swipes up for Backflip, swipes sideways for Tabletop, swipes down & holds to aero-tuck/brake. Dedicated Turbo and Wheelie chips sit near the bottom edges. Multi-touch braking from both thumbs tracks independently.
+- **Gyroscope Tilt-to-Steer:** Tilt device to carve corners with 1-tap calibration in Settings.
+- **Classic Split Buttons:** Translucent floating thumb pads (hidden automatically when menus or Photo Mode are open).
+- **Accessibility:** Auto-Pedal toggle (defaults ON on touch devices), Left-Handed swap, Haptic vibration toggle, Reduced Motion mode, Master volume + separate SFX/Music toggles, and 3 camera views (Chase, Action, Helmet POV).
+
+## Frequently Asked Questions (FAQ)
+
+**Is Trail Rider 3D free and does it work offline?**
+Yes. Trail Rider 3D is completely free with no accounts, ads, or server dependency. After the first load, the Service Worker caches all game files and the vendored Three.js r160 bundle so it works 100% offline and can be installed to your phone or desktop Home Screen.
+
+**How do I duck under low fallen tree archways?**
+Hold `S` (or Down Arrow) to brake and duck, or hold `Z`/`T` for a pure aero-tuck without slowing down. On mobile, swipe down and hold on the right action zone. Pressing brake or tuck cancels a wheelie immediately so you can always duck in time.
+
+**How do I chain Double and Triple Tricks?**
+Launch off a ramp (tap `Space` right at the lip for a Perfect Launch), trigger a stunt (`Space`/`E` Tailwhip, `Q`/`S`+`Space` Backflip, `A`/`D`+`Space` Tabletop), wait for the trick gauge to turn cyan (`LOCKED`), then trigger another stunt while still above 1.25 m. Equip the **Dirt Jumper** class to unlock 3x Triple-Trick chains.
+
+**How do Ghost Challenge codes (`TRG1:`) work?**
+Complete a run that sets a personal best distance to record your ride. Click **Copy My Ghost** (on Menu or Results) to copy a `TRG1:` string containing the seed and up to 200 samples (~90 seconds). Friends paste it into the Ghost bar and click **Race Ghost** to race your translucent rider directly on the same seed.
+
+**Where is my progress saved and is any data collected?**
+All progress (bolts, upgrades, bike classes, skins, goals, daily missions, leaderboard, and personal best ghost) is stored locally inside your browser's `localStorage` under `trail-rider-3d-v1`. Nothing is uploaded or tracked.
+
+**How do I finish a Zen Free Ride and bank my bolts?**
+Because Zen mode makes you stumble instead of crashing, open Pause (`Esc`, `P`, or the `II` button) and click **Finish & Bank** to end the run and save earned bolts, goals, and daily missions.

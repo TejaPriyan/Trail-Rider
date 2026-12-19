@@ -63,7 +63,7 @@ export class SkidTrail {
 /** Glowing rear-wheel energy ribbon displayed during Turbo boosts and HYPER-FLOW state. */
 export class WheelRibbon {
   constructor(scene, n = 26) {
-    this.n = n; this.count = 0;
+    this.n = n; this.count = 0; this.fade = 0;
     this.pos = new Float32Array(n * 2 * 3);
     this.col = new Float32Array(n * 2 * 3);
     const idx = [];
@@ -82,13 +82,19 @@ export class WheelRibbon {
     scene.add(this.mesh);
   }
   clear() {
-    this.count = 0; this.mesh.visible = false;
+    this.count = 0; this.fade = 0; this.mesh.material.opacity = .72; this.mesh.visible = false;
   }
   push(x, y, z, active, rgb) {
     if (!active) {
-      if (this.count > 0) { this.count = Math.max(0, this.count - 2); if (this.count < 2) this.mesh.visible = false; }
+      if (this.count > 0) {
+        this.fade = Math.max(0, this.fade - .1);
+        this.mesh.material.opacity = .72 * this.fade;
+        if (this.fade <= .02) { this.count = 0; this.mesh.visible = false; this.mesh.material.opacity = .72; }
+      }
       return;
     }
+    this.fade = 1;
+    this.mesh.material.opacity = .72;
     // Shift existing ribbon vertices backward by 1 slot
     for (let i = this.n - 1; i > 0; i--) {
       const dst = i * 6, src = (i - 1) * 6;

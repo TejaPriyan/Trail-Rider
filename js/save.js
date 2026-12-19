@@ -78,7 +78,7 @@ const fromB64 = str => typeof atob === "function" ? atob(str) : Buffer.from(str,
 
 /** Encodes a trail seed + ghost sample array into a compact shareable TRG1:... code. */
 export function encodeGhost(seed, ghost) {
-  const g = cleanGhost(ghost).slice(0, 140).map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10), Math.round(p[2] * 10), Math.round(p[3] * 10)]);
+  const g = cleanGhost(ghost).slice(0, 200).map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10), Math.round(p[2] * 10), Math.round(p[3] * 10)]);
   if (g.length < 3) return "";
   return "TRG1:" + toB64(JSON.stringify({ s: ci(seed, 2147483647) || 1, g }));
 }

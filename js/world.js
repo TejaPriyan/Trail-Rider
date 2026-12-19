@@ -138,7 +138,7 @@ export class World {
     this.cam = new THREE.PerspectiveCamera(62, 16 / 9, .1, 650);
     this.bio = mkBio(); this.tmp = mkBio(); this.cp = null; this.low = false; this.dynTier = "high";
     this.om = new Map(); this.fm = new Map(); this.pm = new Map();
-    this.camMode = "chase"; this.bestDist = 0; this.ghostData = [];
+    this.camMode = "chase"; this.bestDist = 0; this.ghostData = []; this.ghostSameSeed = true;
     this.orbit = false; this.orbitAng = .6; this.orbitPitch = .22; this.orbitZoom = 4.2; this.orbitDrag = false;
     this.camRoll = 0; this.time = 0;
 
@@ -402,14 +402,14 @@ export class World {
 
   /** Captures an immediate crisp PNG DataURL of the current 3D frame for Photo Mode. */
   capturePng(sim, reduced = false) {
-    this.render(sim, 0, 0, reduced);
+    this.render(sim, 0, 0, reduced, true);
     return this.r.domElement.toDataURL("image/png");
   }
 
   /** Starts a new trail: resets every pooled object and configures quality/shadows. */
-  setTrack(track, quality, bestDist = 0, camMode = "chase", ghostData = []) {
+  setTrack(track, quality, bestDist = 0, camMode = "chase", ghostData = [], ghostSameSeed = true) {
     this.track = track; this.cp = null; this.low = quality === "low";
-    this.bestDist = bestDist; this.camMode = camMode; this.ghostData = ghostData || [];
+    this.bestDist = bestDist; this.camMode = camMode; this.ghostData = ghostData || []; this.ghostSameSeed = ghostSameSeed !== false;
     this.setDynamicQuality(this.low ? "low" : this.dynTier === "low" ? "high" : this.dynTier);
     this.chunks.forEach(ch => { ch.idx = NaN; });
     for (const m of [...this.om.values(), ...this.fm.values(), ...this.pm.values()]) this.scene.remove(m);
@@ -624,7 +624,7 @@ export class World {
     const f = b[0] > a[0] ? clamp((sim.t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
     const gs = lerp(a[1], b[1], f), gu = lerp(a[2], b[2], f);
     if (Math.abs(gs - sim.s) > CFG.VIEW || gs < sim.s - 18) { this.ghost.visible = false; return; }
-    const gy = Math.max(tr.surfaceY(gs, gu), lerp(a[3], b[3], f));
+    const gy = this.ghostSameSeed ? Math.max(tr.surfaceY(gs, gu), lerp(a[3], b[3], f)) : tr.surfaceY(gs, gu);
     const dx = (tr.center(gs + 1) - tr.center(gs - 1)) / 2;
     this.ghost.visible = true;
     this.ghost.position.set(tr.center(gs) + gu, gy, -gs);
@@ -646,7 +646,7 @@ export class World {
     });
   }
 
-  sync(sim, dt) {
+  sync(sim, dt, frozen = false) {
     const tr = this.track, s = sim.s, lo = s - 18, hi = s + CFG.VIEW + 10;
     for (const o of tr.obs) if (o.s > lo && o.s < hi && !this.om.has(o.id)) {
       const m = this._makeObstacleMesh(o); this.scene.add(m); this.om.set(o.id, m);
@@ -667,7 +667,7 @@ export class World {
         // Animate rolling rockslide boulder laterally across trail
         const o = m.userData.obs, nu = Track.sliderU(o, sim.t);
         m.position.set(tr.center(o.s) + nu, tr.surfaceY(o.s, nu) + .5, -o.s);
-        m.rotation.z = -nu * 1.4; m.rotation.x += dt * 1.6;
+        m.rotation.z = -nu * 1.4; if (!frozen) m.rotation.x += dt * 1.6;
       }
     }
     for (const [id, m] of this.fm) if (m.userData.s < lo - 18) { this.scene.remove(m); this.fm.delete(id); }
@@ -678,7 +678,7 @@ export class World {
       } else {
         m.userData.s = p.s;
         m.position.set(tr.center(p.s) + p.u, tr.surfaceY(p.s, p.u) + p.y + Math.sin(this.time * 4 + id) * .08, -p.s);
-        m.rotation.y += dt * (p.k === "shield" ? 4.2 : 3);
+        if (!frozen) m.rotation.y += dt * (p.k === "shield" ? 4.2 : 3);
       }
     }
     // Checkpoint arches (500 m) with waving flags
@@ -771,7 +771,7 @@ export class World {
       if (!this.cp) this.cp = new THREE.Vector3(hx, hy, -s);
       this.cp.set(hx, hy, -s);
       this.cam.position.set(hx + (Math.random() - .5) * sh * .4, hy + (Math.random() - .5) * sh * .4, -s + .1);
-      this.cam.lookAt(tr.center(s + 14) + sim.u * 1.05, tr.height(s + 14) + 1.05, -(s + 14));
+      this.cam.lookAt(tr.center(s + 14) + sim.u * 1.05, tr.surfaceY(s + 14, sim.u * 1.05) + 1.05, -(s + 14));
       this.cam.fov = 72 + Math.min(16, Math.max(0, (sim.v - 12) * .65)) + (sim.boost > 0 ? 5 : 0);
     } else {
       const close = this.camMode === "action", back = close ? 5.2 : 7.5, hOff = close ? 2.15 : 2.8;
@@ -783,14 +783,15 @@ export class World {
       this.cam.lookAt(tr.center(s + 10) + sim.u * .9, Math.max(sim.y, tr.height(s + 10)) + 1.1, -(s + 10));
       const wantRoll = reduced ? 0 : clamp(-sim.uv * .014 + tr.bank(s) * .45, -.11, .11);
       this.camRoll += (wantRoll - this.camRoll) * Math.min(1, dt * 6);
-      this.cam.rotation.z += this.camRoll;
+      this.cam.rotateZ(this.camRoll);
       this.cam.fov = (close ? 66 : 62) + Math.min(16, Math.max(0, (sim.v - 12) * .68)) + ((sim.boost > 0 || sim.flow) && !reduced ? 5.5 : 0);
     }
     this.cam.updateProjectionMatrix();
   }
 
-  render(sim, dt, sh, reduced = false) {
-    this.time += dt;
+  render(sim, dt, sh, reduced = false, frozen = false) {
+    const animDt = frozen ? 0 : dt;
+    this.time += animDt;
     const tr = this.track, s = sim.s, B = this.bio, M = this.mats;
     mixBio(Math.max(0, s), B);
     this.scene.background.copy(B.sky); this.scene.fog.color.copy(B.fog);
@@ -801,7 +802,7 @@ export class World {
     this.sky.uniforms.uSunCol.value.copy(B.sun);
     this.sky.uniforms.uAurora.value = reduced ? 0 : B.aurora;
     this.sky.uniforms.uTime.value = this.time;
-    if (!reduced) this.clouds.forEach((c, i) => { c.position.x = ((c.position.x + dt * (2.5 + (i % 3)) + 520) % 1040) - 520; });
+    if (!reduced && !frozen) this.clouds.forEach((c, i) => { c.position.x = ((c.position.x + animDt * (2.5 + (i % 3)) + 520) % 1040) - 520; });
 
     M.leaf.color.copy(B.tree); M.shrub.color.copy(B.tree).lerp(B.ground, .4);
     const alpineSnow = clamp(1 - Math.abs(s - 980) / 420, 0, 1);
@@ -825,7 +826,7 @@ export class World {
       M.lava.color.setRGB(1 * glow, .32 * glow, .08 * glow);
     }
 
-    if (this.chevTex && !reduced) this.chevTex.offset.y = (this.chevTex.offset.y - dt * 1.4) % 1;
+    if (this.chevTex && !reduced && !frozen) this.chevTex.offset.y = (this.chevTex.offset.y - animDt * 1.4) % 1;
 
     const rx = tr.center(s) + sim.u;
     this.sunL.target.position.set(rx, sim.y, -s);
@@ -854,11 +855,11 @@ export class World {
     for (let i = 0; i < NREF; i++) if (this.rs[i] < s - 15) { this.rs[i] += SPAN; this.placeRef(i); dR = true; }
     if (dR) this.refPosts.instanceMatrix.needsUpdate = this.refCaps.instanceMatrix.needsUpdate = true;
 
-    this.sync(sim, dt);
+    this.sync(sim, animDt, frozen);
     this._updateGhost(sim);
-    this._updateRivals(sim, dt);
+    this._updateRivals(sim, animDt);
     this.follow(sim, dt, sh, reduced);
-    this._updateWeather(sim, dt, reduced);
+    this._updateWeather(sim, animDt, reduced);
     this.far.position.set(this.cp.x, this.cp.y - 25, this.cp.z);
     this.r.render(this.scene, this.cam);
   }
